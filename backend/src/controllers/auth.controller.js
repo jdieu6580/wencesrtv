@@ -93,9 +93,9 @@ exports.forgotPassword = (req, res) => {
                 if (err) return res.status(500).json({ message: 'Erreur base de données' });
 
                 // IN A REAL APP: Send Email Here
-                // For Development: Return token or log it
-                console.log(`[DEV] Password Reset Token for ${email}: ${token}`);
-
+                if (process.env.NODE_ENV === 'development') {
+                    // Keep minimal but safe logging or just nothing
+                }
                 res.json({
                     message: 'Un lien de réinitialisation a été envoyé à votre email (simulé - voir console)',
                     devToken: token // Only for dev convenience

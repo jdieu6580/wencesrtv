@@ -1,29 +1,35 @@
 const db = require('../database');
 
 // 🔹 1. Public Check (Quick check)
-exports.checkImei = (req, res) => {
+const { isPaymentEnabled } = require('../utils/paymentUtils');
+
+// 🔹 1. Public Check (Quick check)
+exports.checkImei = async (req, res) => {
     const { imei } = req.params;
 
-    const sql = `
-        SELECT i.status as imei_status, r.status as report_status, r.type as report_type, 
-               r.model, r.event_date, r.location, r.description, r.image_path
-        FROM imei i
-        LEFT JOIN (
-            SELECT * FROM reports 
-            WHERE imei_confirmed = ? OR imei_2 = ? 
-            ORDER BY created_at DESC LIMIT 1
-        ) r ON (i.imei_confirmed = r.imei_confirmed OR i.imei_confirmed = r.imei_2)
-        WHERE i.imei_confirmed = ? OR i.imei_1 = ? OR i.imei_2 = ?
-    `;
+    // Check if payment is enabled
+    const paymentActive = await isPaymentEnabled();
 
-    db.get(sql, [imei, imei, imei, imei, imei], (err, row) => {
-        if (err) return res.status(500).json({ message: 'Database error', error: err.message });
+    if (!paymentActive) {
+        // Payment Disabled -> Bypass and return result immediately
+        const sql = `SELECT i.status as imei_status, r.status as report_status, r.type as report_type, 
+                           r.model, r.event_date, r.location, r.description, r.image_path
+                    FROM imei i
+                    LEFT JOIN (
+                        SELECT * FROM reports 
+                        WHERE imei_confirmed = ? OR imei_2 = ? 
+                        ORDER BY created_at DESC LIMIT 1
+                    ) r ON (i.imei_confirmed = r.imei_confirmed OR i.imei_confirmed = r.imei_2)
+                    WHERE i.imei_confirmed = ? OR i.imei_1 = ? OR i.imei_2 = ?`;
 
-        if (row) {
-            let finalStatus = row.imei_status;
-            if (row.report_status === 'resolved') finalStatus = 'clean';
+        db.get(sql, [imei, imei, imei, imei, imei], (err, row) => {
+            if (err) return res.status(500).json({ success: false, message: "Erreur base de données" });
 
-            return res.json({
+            let finalStatus = row ? row.imei_status : 'clean';
+            if (row && row.report_status === 'resolved') finalStatus = 'clean';
+            if (row && row.imei_status === 'stolen') finalStatus = 'stolen';
+
+            const result = {
                 status: finalStatus,
                 imei: imei,
                 details: finalStatus === 'stolen' ? {
@@ -33,9 +39,28 @@ exports.checkImei = (req, res) => {
                     description: row.description,
                     image: row.image_path
                 } : null
+            };
+
+            return res.json({
+                success: true,
+                paymentRequired: false, // Bypass triggers frontend to show result immediately
+                ...result
             });
-        }
-        res.json({ status: 'unknown', imei: imei });
+        });
+        return;
+    }
+
+    // Payment Enabled -> Gate it
+    db.get("SELECT value FROM system_settings WHERE key = 'price_verification'", (err, row) => {
+        const amount = row ? parseInt(row.value) : 50;
+        res.json({
+            success: true,
+            paymentRequired: true,
+            amount: amount,
+            serviceType: 'verification',
+            imei: imei,
+            message: "Paiement requis pour vérifier cet IMEI."
+        });
     });
 };
 

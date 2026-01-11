@@ -94,9 +94,9 @@ export default function Contact() {
                 <div style={{ marginTop: '50px', textAlign: 'center', backgroundColor: 'white', padding: '30px', borderRadius: '15px' }}>
                     <h4 style={{ marginBottom: '15px', color: '#1e3a8a' }}>Informations de contact direct</h4>
                     <p style={{ color: '#64748b', fontSize: '1.1rem' }}>
-                        📍 Kinshasa, RDC<br />
-                        📧 support@wencesretrouve.com<br />
-                        📞 +243 000 000 000
+                        📍 COTONOU, RB<br />
+                        📧 support@wencesrtv.com<br />
+                        📞 +229 01 656 631 26
                     </p>
                 </div>
             </div>

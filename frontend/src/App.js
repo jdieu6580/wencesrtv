@@ -19,6 +19,7 @@ import AdminLogin from './pages/AdminLogin';
 import Dashboard from './pages/Dashboard';
 import RegisterDevice from './pages/RegisterDevice';
 import RetrieveDevice from './pages/RetrieveDevice';
+import AdminPaymentConfig from './pages/AdminPaymentConfig';
 import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
@@ -41,6 +42,11 @@ function App() {
                         <Route path="/admin" element={
                             <ProtectedRoute role="admin">
                                 <AdminAccess />
+                            </ProtectedRoute>
+                        } />
+                        <Route path="/admin/config-payment" element={
+                            <ProtectedRoute role="admin">
+                                <AdminPaymentConfig />
                             </ProtectedRoute>
                         } />
                         <Route path="/dashboard" element={

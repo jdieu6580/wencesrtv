@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import adminService from '../services/adminService';
 import reportService from '../services/reportService';
+import AdminPaymentConfig from './AdminPaymentConfig'; // Import Component
 import {
     FaChartPie, FaMobileAlt, FaUsers, FaClipboardList,
     FaTrash, FaCheck, FaBan, FaSearch,
-    FaSync, FaExclamationTriangle, FaUserShield, FaHistory
+    FaSync, FaExclamationTriangle, FaUserShield, FaHistory, FaCog
 } from 'react-icons/fa';
 import { UPLOAD_BASE_URL } from '../utils/api';
 import '../styles/Dashboard.css'; // Reuse some dashboard styles
@@ -131,7 +132,7 @@ export default function Admin() {
                 <p>{stats.total_imeis || 0}</p>
             </div>
             <div className="stat-card" style={{ borderLeftColor: 'var(--dash-error)' }}>
-                <h3>Signalements Vols</h3>
+                <h3>Signalements </h3>
                 <p style={{ color: 'var(--dash-error)' }}>{stats.total_stolen || 0}</p>
             </div>
             <div className="stat-card" style={{ borderLeftColor: 'var(--dash-success)' }}>
@@ -143,7 +144,7 @@ export default function Admin() {
                 <p>{stats.total_checks || 0}</p>
             </div>
             <div className="stat-card">
-                <h3>Boutiques Partenaires</h3>
+                <h3>Techniciens & Boutiques</h3>
                 <p>{stats.total_techs || 0}</p>
             </div>
         </div>
@@ -522,28 +523,10 @@ export default function Admin() {
     );
 
     return (
-        <div className="admin-layout" style={{
-            display: 'flex',
-            minHeight: '100vh',
-            backgroundColor: '#f8fafc',
-            flexDirection: window.innerWidth < 768 ? 'column' : 'row'
-        }}>
+        <div className="admin-layout">
             {/* Admin Sidebar */}
-            <div className="admin-sidebar" style={{
-                width: window.innerWidth < 768 ? '100%' : '260px',
-                backgroundColor: '#1e3a8a',
-                color: 'white',
-                padding: '20px 0',
-                display: 'flex',
-                flexDirection: window.innerWidth < 768 ? 'row' : 'column',
-                overflowX: window.innerWidth < 768 ? 'auto' : 'visible'
-            }}>
-                <div style={{
-                    padding: window.innerWidth < 768 ? '0 20px' : '0 20px 30px',
-                    borderBottom: window.innerWidth < 768 ? 'none' : '1px solid rgba(255,255,255,0.1)',
-                    marginBottom: window.innerWidth < 768 ? '0' : '20px',
-                    display: window.innerWidth < 768 ? 'none' : 'block'
-                }}>
+            <div className="admin-sidebar">
+                <div className="sidebar-header" style={{ padding: '20px', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: '10px' }}>
                     <h2 style={{ fontSize: '1.2rem', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <FaUserShield /> Admin Panel
                     </h2>
@@ -558,11 +541,13 @@ export default function Admin() {
                         { id: 'registrations', label: 'Enregistrements', icon: <FaClipboardList /> },
                         { id: 'users', label: 'Techniciens', icon: <FaUsers /> },
                         { id: 'messages', label: 'Messages', icon: <FaSync /> },
-                        { id: 'logs', label: 'Journal Logs', icon: <FaSync /> }
+                        { id: 'logs', label: 'Journal Logs', icon: <FaSync /> },
+                        { id: 'config', label: 'Configuration', icon: <FaCog /> }
                     ].map(item => (
                         <div
                             key={item.id}
                             onClick={() => setActiveTab(item.id)}
+                            className={activeTab === item.id ? 'active' : ''}
                             style={{
                                 padding: '15px 25px',
                                 cursor: 'pointer',
@@ -571,7 +556,8 @@ export default function Admin() {
                                 gap: '15px',
                                 backgroundColor: activeTab === item.id ? 'rgba(255,255,255,0.1)' : 'transparent',
                                 borderLeft: activeTab === item.id ? '4px solid #3b82f6' : '4px solid transparent',
-                                transition: 'all 0.2s'
+                                transition: 'all 0.2s',
+                                whiteSpace: 'nowrap'
                             }}
                         >
                             {item.icon} {item.label}
@@ -579,16 +565,16 @@ export default function Admin() {
                     ))}
                 </nav>
 
-                <div style={{ marginTop: 'auto', padding: '20px' }}>
-                    <div className="warning-box" style={{ backgroundColor: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.2)', color: '#fbbf24', fontSize: '0.8rem' }}>
+                <div style={{ marginTop: 'auto', padding: '20px' }} className="hide-mobile">
+                    <div className="warning-box" style={{ backgroundColor: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.2)', color: '#fbbf24', fontSize: '0.8rem', padding: '10px', borderRadius: '8px' }}>
                         <FaExclamationTriangle /> Mode Haute Sécurité Actif
                     </div>
                 </div>
             </div>
 
             {/* Admin Content Area */}
-            <div className="admin-main" style={{ flex: 1, padding: '40px', overflowY: 'auto' }}>
-                <header style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '30px' }}>
+            <div className="admin-main">
+                <header style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '30px', flexWrap: 'wrap', gap: '15px' }}>
                     <h2 style={{ color: '#1e3a8a', margin: 0 }}>
                         {activeTab === 'stats' && 'Statistiques Globales'}
                         {activeTab === 'history' && 'Historique Unifié des Appareils'}
@@ -598,17 +584,18 @@ export default function Admin() {
                         {activeTab === 'users' && 'Administration des Partenaires'}
                         {activeTab === 'messages' && 'Messagerie & Assistance'}
                         {activeTab === 'logs' && 'Audits et Sécurité'}
+                        {activeTab === 'config' && 'Paramètres de Paiement'}
                     </h2>
-                    <button onClick={fetchData} className="btn btn-primary"><FaSync /> Actualiser</button>
+                    <button onClick={fetchData} className="btn btn-primary" disabled={loading}><FaSync className={loading ? 'spin' : ''} /> Actualiser</button>
                 </header>
 
                 {loading ? (
                     <div style={{ textAlign: 'center', padding: '100px' }}>
                         <FaSync className="spin" style={{ fontSize: '3rem', color: '#3b82f6' }} />
-                        <p style={{ marginTop: '20px' }}>Chargement des données administratives...</p>
+                        <p style={{ marginTop: '20px' }}>Chargement des données...</p>
                     </div>
                 ) : (
-                    <>
+                    <div className="admin-content-inner animate-fade">
                         {activeTab === 'stats' && <StatsView />}
                         {activeTab === 'history' && <HistoryView />}
                         {activeTab === 'reports' && <ReportsView />}
@@ -617,7 +604,8 @@ export default function Admin() {
                         {activeTab === 'users' && <UsersView />}
                         {activeTab === 'messages' && <ContactsView />}
                         {activeTab === 'logs' && <LogsView />}
-                    </>
+                        {activeTab === 'config' && <AdminPaymentConfig />}
+                    </div>
                 )}
             </div>
 

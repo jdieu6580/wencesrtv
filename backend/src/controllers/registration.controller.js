@@ -1,6 +1,9 @@
 const db = require('../database');
 const { validateIMEI } = require('../utils/validators');
 const { hashRegistrationData, verifyRegistrationData, generateRegistrationToken } = require('../utils/hash');
+const { isPaymentEnabled } = require('../utils/paymentUtils');
+const { generateRegistrationCertificate } = require('../utils/pdfGenerator');
+const path = require('path');
 
 // 🔹 1. Register Device (No Account Required)
 exports.registerDevice = async (req, res) => {
@@ -20,30 +23,12 @@ exports.registerDevice = async (req, res) => {
 
     // Validation
     if (!imei_confirmed || !imei_1 || !firstName || !lastName || !phone || !email || !purchasePrice || !purchaseLocation || !purchaseDate) {
-        console.log('Registration validation failed. Missing fields:', {
-            imei_confirmed: !!imei_confirmed,
-            imei_1: !!imei_1,
-            firstName: !!firstName,
-            lastName: !!lastName,
-            phone: !!phone,
-            email: !!email,
-            purchasePrice: !!purchasePrice,
-            purchaseLocation: !!purchaseLocation,
-            purchaseDate: !!purchaseDate
-        });
-        return res.status(400).json({
-            success: false,
-            message: 'Tous les champs obligatoires doivent être remplis (IMEI Confirmé, IMEI 1, Nom, Prénom, Téléphone, Email, Prix, Lieu, Date)'
-        });
+        return res.status(400).json({ success: false, message: 'Tous les champs marqués d\'un astérisque (*) sont obligatoires.' });
     }
 
     // Validate IMEI format
     if (!validateIMEI(imei_confirmed)) {
-        console.log(`IMEI Validation failed for: "${imei_confirmed}" (Length: ${imei_confirmed ? imei_confirmed.length : 0})`);
-        return res.status(400).json({
-            success: false,
-            message: 'IMEI invalide. Veuillez vérifier le numéro IMEI (15 chiffres valides).'
-        });
+        return res.status(400).json({ success: false, message: 'L\'IMEI principal doit comporter exactement 15 chiffres.' });
     }
 
     // Validate price
@@ -116,65 +101,63 @@ exports.registerDevice = async (req, res) => {
 
             const registrationId = this.lastID;
 
-            // Generate PDF certificate
-            try {
-                const { generateRegistrationCertificate } = require('../utils/pdfGenerator');
-                const path = require('path');
+            // 🔹 MODIFIED FOR PAYMENT: Do NOT generate certificate yet.
+            // Return success with payment required info.
 
+            const paymentActive = await isPaymentEnabled();
+
+            if (!paymentActive) {
+                // Free Mode: Generate Certificate & Finalize immediately
                 const certificateFileName = `certificate-${registrationId}-${Date.now()}.pdf`;
                 const certificatePath = path.join('uploads', 'certificates', certificateFileName);
                 const fullPath = path.join(__dirname, '..', '..', certificatePath);
 
-                await generateRegistrationCertificate({
-                    id: registrationId,
-                    imei_1,
-                    imei_confirmed,
-                    imei_2,
-                    firstName,
-                    lastName,
-                    phone,
-                    email,
-                    purchasePrice,
-                    purchaseLocation,
-                    purchaseDate,
-                    storeNpi,
-                    token: hashedData.registration_token
-                }, fullPath);
+                try {
+                    await generateRegistrationCertificate({
+                        id: registrationId,
+                        imei_1: imei_1,
+                        imei_confirmed: imei_confirmed,
+                        imei_2: imei_2,
+                        full_name: "Certifié par WencesRetrouve"
+                    }, fullPath);
 
-                // Update registration with certificate path
-                db.run(
-                    'UPDATE device_registrations SET certificate_path = ? WHERE id = ?',
-                    [certificatePath, registrationId],
-                    (updateErr) => {
-                        if (updateErr) {
-                            console.error('Failed to update certificate path:', updateErr);
+                    // Update status
+                    db.run('UPDATE device_registrations SET status = "registered", payment_status = "unpaid", certificate_path = ? WHERE id = ?',
+                        [certificatePath, registrationId]);
+
+                    return res.status(201).json({
+                        success: true,
+                        paymentRequired: false,
+                        message: 'Enregistrement réussi (Mode Gratuit).',
+                        data: {
+                            registrationId,
+                            token: hashedData.registration_token,
+                            status: 'registered'
                         }
-                    }
-                );
+                    });
 
+                } catch (e) {
+                    console.error('Certificate generation error:', e);
+                    // Continue even if pdf fails? Maybe just log it.
+                }
+            }
+
+            // Payment Mode
+            db.get("SELECT value FROM system_settings WHERE key = 'price_registration'", (err, row) => {
+                const amount = row ? parseInt(row.value) : 100;
                 res.status(201).json({
                     success: true,
-                    message: 'Appareil enregistré avec succès',
+                    message: 'Enregistrement initié. Veuillez procéder au paiement pour finaliser.',
+                    paymentRequired: true,
                     data: {
                         registrationId,
                         token: hashedData.registration_token,
                         imei: imei_confirmed,
-                        certificatePath: `/api/registration/certificate/${registrationId}`
+                        serviceType: 'registration',
+                        amount: amount
                     }
                 });
-            } catch (pdfError) {
-                console.error('PDF generation error:', pdfError);
-                // Still return success even if PDF fails
-                res.status(201).json({
-                    success: true,
-                    message: 'Appareil enregistré avec succès (certificat en cours de génération)',
-                    data: {
-                        registrationId,
-                        token: hashedData.registration_token,
-                        imei: imei_confirmed
-                    }
-                });
-            }
+            });
         });
     } catch (error) {
         console.error('Registration error:', error);

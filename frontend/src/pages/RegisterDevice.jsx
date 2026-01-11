@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { FaShieldAlt, FaMobileAlt, FaCheckCircle, FaCopy } from 'react-icons/fa';
 import registrationService from '../services/registrationService';
+import PaymentModal from '../components/PaymentModal';
 import '../styles/Registration.css';
 
 export default function RegisterDevice() {
@@ -24,6 +25,8 @@ export default function RegisterDevice() {
     const [loading, setLoading] = useState(false);
     const [registrationComplete, setRegistrationComplete] = useState(false);
     const [registrationToken, setRegistrationToken] = useState('');
+    const [showPaymentModal, setShowPaymentModal] = useState(false);
+    const [paymentData, setPaymentData] = useState(null);
 
     const handleChange = (e) => {
         setFormData({
@@ -47,16 +50,29 @@ export default function RegisterDevice() {
             const response = await registrationService.registerDevice(formData);
 
             if (response.success) {
-                setRegistrationToken(response.data.token);
-                setFormData(prev => ({ ...prev, registrationId: response.data.registrationId }));
-                setRegistrationComplete(true);
-                toast.success('Appareil enregistré avec succès !');
+                if (response.paymentRequired) {
+                    setPaymentData(response.data);
+                    setShowPaymentModal(true);
+                } else {
+                    setRegistrationToken(response.data.token);
+                    setFormData(prev => ({ ...prev, registrationId: response.data.registrationId }));
+                    setRegistrationComplete(true);
+                    toast.success('Appareil enregistré avec succès !');
+                }
             }
         } catch (error) {
             toast.error(error.message || 'Erreur lors de l\'enregistrement');
         } finally {
             setLoading(false);
         }
+    };
+
+    const handlePaymentSuccess = (data) => {
+        setRegistrationToken(paymentData.token);
+        setFormData(prev => ({ ...prev, registrationId: paymentData.registrationId }));
+        setRegistrationComplete(true);
+        setShowPaymentModal(false);
+        toast.success('Paiement confirmé et appareil enregistré !');
     };
 
     const copyToken = () => {
@@ -88,7 +104,7 @@ export default function RegisterDevice() {
                             </div>
                             <small>
                                 Ce token vous permettra de retrouver votre enregistrement et de signaler
-                                rapidement votre téléphone en cas de vol ou de perte.
+                                rapidement votre téléphone en cas de perte.
                             </small>
                         </div>
 
@@ -97,7 +113,7 @@ export default function RegisterDevice() {
                             <ul>
                                 <li>Conservez ce token dans un endroit sûr</li>
                                 <li>Prenez une capture d'écran de cette page</li>
-                                <li>En cas de vol, utilisez la page "Retrouver mon enregistrement"</li>
+                                <li>En cas de perte, utilisez la page "Retrouver mon enregistrement"</li>
                             </ul>
                         </div>
 
@@ -140,7 +156,7 @@ export default function RegisterDevice() {
                     <h1>Enregistrer Mon Téléphone</h1>
                     <p>
                         Enregistrez la preuve de propriété de votre téléphone sans créer de compte.
-                        Cela facilitera un signalement rapide en cas de vol ou de perte.
+                        Cela facilitera un signalement rapide en cas de perte.
                     </p>
                     <div style={{ marginTop: '15px' }}>
                         <Link to="/retrieve-device" className="btn btn-outline" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
@@ -319,6 +335,14 @@ export default function RegisterDevice() {
                     </button>
                 </form>
             </div>
+            {showPaymentModal && (
+                <PaymentModal
+                    isOpen={showPaymentModal}
+                    onClose={() => setShowPaymentModal(false)}
+                    checkData={paymentData}
+                    onPaymentSuccess={handlePaymentSuccess}
+                />
+            )}
         </div>
     );
 }

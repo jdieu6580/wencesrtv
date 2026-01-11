@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { FaShieldAlt, FaSearch, FaFileAlt, FaMobileAlt, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
+import { FaShieldAlt, FaSearch, FaFileAlt } from 'react-icons/fa';
 import imeiService from '../services/imeiService';
 
 export default function Home() {
@@ -19,43 +19,36 @@ export default function Home() {
     }, []);
 
     return (
-        <div className="home">
-            <section className="hero section gray" style={{ paddingBottom: '20px' }}>
+        <div className="home animate-fade">
+            <section className="hero section gray">
                 <div className="container" style={{ textAlign: 'center' }}>
-                    <h1 style={{ fontSize: '3.5rem', marginBottom: '20px' }}>Protégez vos appareils contre le vol</h1>
-                    <p style={{ fontSize: '1.2rem', color: 'var(--text-light)', maxWidth: '700px', margin: '0 auto 40px' }}>
-                        WencesRetrouve est la plateforme centrale pour vérifier l'IMEI d'un téléphone avant achat et signaler un appareil volé ou perdu.
+                    <h1 className="hero-title">La protection intelligente de ton appareil téléphone</h1>
+                    <p className="hero-subtitle">
+                        WencesRTV est la plateforme centrale qui permet de contrôler l’IMEI d’un téléphone avant l’achat et d’identifier les appareils déclarés perdus ou non autorisés.
+                        Notre objectif : protéger les acheteurs, sécuriser le marché et réduire les risques liés aux téléphones d’origine douteuse.
                     </p>
-                    <div style={{ display: 'flex', gap: '20px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: '15px', justifyContent: 'center', flexWrap: 'wrap' }}>
                         <Link to="/check" className="btn btn-primary"><FaSearch /> Vérifier un IMEI</Link>
-                        <Link to="/register-device" className="btn btn-success"><FaShieldAlt /> Enregistrer Mon Téléphone</Link>
-                        <Link to="/report" className="btn btn-outline"><FaFileAlt /> Déclarer un vol</Link>
+                        <Link to="/register-device" className="btn btn-primary" style={{ backgroundColor: 'var(--success)' }}><FaShieldAlt /> Enregistrer Mon Téléphone</Link>
+                        <Link to="/report" className="btn btn-outline"><FaFileAlt />Signaler un appareil</Link>
                     </div>
                 </div>
             </section>
 
             {/* Live Stats Bar */}
-            <div className="container" style={{ marginTop: '-40px', position: 'relative', zIndex: 10 }}>
-                <div className="card" style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                    gap: '20px',
-                    padding: '30px',
-                    boxShadow: '0 10px 30px rgba(0,0,0,0.1)',
-                    borderRadius: '20px',
-                    background: 'white'
-                }}>
-                    <div style={{ textAlign: 'center' }}>
-                        <div style={{ color: 'var(--primary)', fontSize: '2rem', fontWeight: 'bold' }}>{stats.total_imeis}</div>
-                        <div style={{ color: 'var(--text-light)', fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '1px' }}>IMEI Sécurisés</div>
+            <div className="container">
+                <div className="stats-bar">
+                    <div className="stat-item">
+                        <div className="stat-value" style={{ color: 'var(--primary)' }}>{stats.total_imeis}</div>
+                        <div className="stat-label">IMEI Sécurisés</div>
                     </div>
-                    <div style={{ textAlign: 'center', borderLeft: '1px solid #eee', borderRight: '1px solid #eee' }}>
-                        <div style={{ color: 'var(--success)', fontSize: '2rem', fontWeight: 'bold' }}>{stats.total_checks}</div>
-                        <div style={{ color: 'var(--text-light)', fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Vérifications</div>
+                    <div className="stat-item" style={{ borderLeft: '1px solid #eee', borderRight: '1px solid #eee' }}>
+                        <div className="stat-value" style={{ color: 'var(--success)' }}>{stats.total_checks}</div>
+                        <div className="stat-label">Vérifications</div>
                     </div>
-                    <div style={{ textAlign: 'center' }}>
-                        <div style={{ color: 'var(--error)', fontSize: '2rem', fontWeight: 'bold' }}>{stats.stolen}</div>
-                        <div style={{ color: 'var(--text-light)', fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Signalisations</div>
+                    <div className="stat-item">
+                        <div className="stat-value" style={{ color: 'var(--error)' }}>{stats.stolen}</div>
+                        <div className="stat-label">Signalisations</div>
                     </div>
                 </div>
             </div>
@@ -85,82 +78,56 @@ export default function Home() {
             <section className="section gray">
                 <div className="container">
                     <div style={{ textAlign: 'center', marginBottom: '60px' }}>
-                        <h2 style={{ color: 'var(--secondary)', fontSize: '2.4rem' }}>Nos Formules de Service</h2>
-                        <p style={{ color: 'var(--text-light)', marginTop: '10px' }}>Choisissez la protection adaptée à votre appareil.</p>
+                        <h2 className="hero-title" style={{ fontSize: '2.4rem', color: 'var(--secondary)' }}>Nos Formules de Service</h2>
+                        <p className="hero-subtitle" style={{ marginTop: '0' }}>Choisissez la protection adaptée à votre appareil.</p>
                     </div>
 
-                    <div className="grid-3" style={{ alignItems: 'stretch' }}>
-
+                    <div className="grid-3">
                         {/* Formula 1 */}
-                        <div className="card" style={{
-                            border: '1px solid var(--border)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            borderRadius: '15px',
-                            overflow: 'hidden',
-                            padding: '0'
-                        }}>
-                            <div style={{ backgroundColor: 'var(--secondary)', color: 'white', padding: '20px', textAlign: 'center' }}>
-                                <h3 style={{ margin: 0 }}>FORMULE 1 – BASIQUE</h3>
+                        <div className="pricing-card">
+                            <div className="pricing-header" style={{ backgroundColor: 'var(--secondary)' }}>
+                                <h3 style={{ margin: 0 }}>BASIQUE</h3>
                             </div>
-                            <div style={{ padding: '30px', textAlign: 'center', flex: 1 }}>
-                                <div style={{ fontSize: '1.8rem', fontWeight: 'bold', color: 'var(--secondary)', marginBottom: '20px' }}>650 FCFA</div>
-                                <ul style={{ listStyle: 'none', padding: 0, textAlign: 'left', lineHeight: '2' }}>
-                                    <li>📱 Téléphones chinois</li>
+                            <div className="pricing-body">
+                                <div className="price" style={{ color: 'var(--secondary)' }}>650 FCFA</div>
+                                <ul style={{ textAlign: 'left', lineHeight: '2' }}>
                                     <li>📱 Téléphones à touches</li>
-                                    <li>📱 Prix : 5 000 - 49 900 FCFA</li>
+                                    <li>📱 Entrée de gamme</li>
+                                    <li>📱 Prix &lt; 50k FCFA</li>
                                 </ul>
                             </div>
                         </div>
 
                         {/* Formula 2 */}
-                        <div className="card" style={{
-                            border: '2px solid var(--primary)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            borderRadius: '15px',
-                            overflow: 'hidden',
-                            padding: '0',
-                            transform: 'scale(1.05)',
-                            boxShadow: '0 20px 25px -5px rgba(59, 130, 246, 0.2)',
-                            zIndex: 1
-                        }}>
-                            <div style={{ backgroundColor: 'var(--primary)', color: 'white', padding: '20px', textAlign: 'center' }}>
-                                <div style={{ fontSize: '0.8rem', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '5px', opacity: 0.9 }}>Conseillé</div>
-                                <h3 style={{ margin: 0 }}>FORMULE 2 – STANDARD</h3>
+                        <div className="pricing-card featured" style={{ transform: 'scale(1.05)', boxShadow: '0 20px 25px -5px rgba(59, 130, 246, 0.2)', border: '2px solid var(--primary)' }}>
+                            <div className="pricing-header" style={{ backgroundColor: 'var(--primary)' }}>
+                                <div style={{ fontSize: '0.7rem', fontWeight: '800', textTransform: 'uppercase', marginBottom: '5px' }}>Conseillé</div>
+                                <h3 style={{ margin: 0 }}>STANDARD</h3>
                             </div>
-                            <div style={{ padding: '30px', textAlign: 'center', flex: 1 }}>
-                                <div style={{ fontSize: '1.8rem', fontWeight: 'bold', color: 'var(--secondary)', marginBottom: '20px' }}>1 150 FCFA</div>
-                                <ul style={{ listStyle: 'none', padding: 0, textAlign: 'left', lineHeight: '2' }}>
+                            <div className="pricing-body">
+                                <div className="price" style={{ color: 'var(--secondary)' }}>1 150 FCFA</div>
+                                <ul style={{ textAlign: 'left', lineHeight: '2' }}>
                                     <li>📱 Smartphones Android</li>
-                                    <li>📱 Prix : 50 000 - 99 000 FCFA</li>
+                                    <li>📱 Milieu de gamme</li>
                                     <li>✅ Support prioritaire</li>
                                 </ul>
                             </div>
                         </div>
 
                         {/* Formula 3 */}
-                        <div className="card" style={{
-                            border: '1px solid var(--border)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            borderRadius: '15px',
-                            overflow: 'hidden',
-                            padding: '0'
-                        }}>
-                            <div style={{ backgroundColor: 'var(--secondary)', color: 'white', padding: '20px', textAlign: 'center' }}>
-                                <h3 style={{ margin: 0 }}>FORMULE 3 – PREMIUM</h3>
+                        <div className="pricing-card">
+                            <div className="pricing-header" style={{ backgroundColor: 'var(--secondary)' }}>
+                                <h3 style={{ margin: 0 }}>PREMIUM</h3>
                             </div>
-                            <div style={{ padding: '30px', textAlign: 'center', flex: 1 }}>
-                                <div style={{ fontSize: '1.8rem', fontWeight: 'bold', color: 'var(--secondary)', marginBottom: '20px' }}>1 500 FCFA</div>
-                                <ul style={{ listStyle: 'none', padding: 0, textAlign: 'left', lineHeight: '2' }}>
+                            <div className="pricing-body">
+                                <div className="price" style={{ color: 'var(--secondary)' }}>1 500 FCFA</div>
+                                <ul style={{ textAlign: 'left', lineHeight: '2' }}>
                                     <li>📱 Smartphones haut de gamme</li>
-                                    <li>📱 Prix : 100 000 FCFA et plus</li>
+                                    <li>📱 iPhones & Flagships</li>
                                     <li>✅ Assistance 24/7</li>
                                 </ul>
                             </div>
                         </div>
-
                     </div>
                 </div>
             </section>

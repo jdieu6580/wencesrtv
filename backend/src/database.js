@@ -97,7 +97,43 @@ function initDb() {
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )`);
 
-        // 7. Device Registrations (No Account Required)
+        // 7. Payments
+        db.run(`CREATE TABLE IF NOT EXISTS payments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            reference TEXT UNIQUE, -- Our internal ref
+            external_reference TEXT, -- FeexPay ref
+            amount REAL,
+            status TEXT DEFAULT 'pending', -- pending, successful, failed
+            service_type TEXT, -- registration, report, verification
+            payer_name TEXT,
+            payer_phone TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )`);
+
+        // 7b. System Settings
+        db.run(`CREATE TABLE IF NOT EXISTS system_settings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            key TEXT UNIQUE NOT NULL,
+            value TEXT,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )`);
+
+        // Seed default settings if not exist
+        const defaultSettings = [
+            { key: 'fedapay_public_key', value: 'pk_live_EvFsbJAjaAgWEBi8o8JSEdru' },
+            { key: 'fedapay_secret_key', value: 'sk_live_SZtL0dnA37ZShUUWbPJ2TKAR' },
+            { key: 'payment_enabled', value: '1' },
+            { key: 'price_verification', value: '50' },
+            { key: 'price_registration', value: '100' },
+            { key: 'price_report', value: '100' }
+        ];
+
+        defaultSettings.forEach(setting => {
+            db.run(`INSERT OR IGNORE INTO system_settings (key, value) VALUES (?, ?)`, [setting.key, setting.value]);
+        });
+
+        // 8. Device Registrations (No Account Required)
         db.run(`CREATE TABLE IF NOT EXISTS device_registrations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             imei_confirmed TEXT NOT NULL,
@@ -113,12 +149,15 @@ function initDb() {
             store_npi TEXT,
             registration_token TEXT UNIQUE NOT NULL,
             certificate_path TEXT,
-            status TEXT DEFAULT 'registered',
+            status TEXT DEFAULT 'pending_payment', -- changed default
+            payment_status TEXT DEFAULT 'pending',
+            payment_id INTEGER,
             reported_at DATETIME,
             report_id INTEGER,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY(report_id) REFERENCES reports(id) ON DELETE SET NULL
+            FOREIGN KEY(report_id) REFERENCES reports(id) ON DELETE SET NULL,
+            FOREIGN KEY(payment_id) REFERENCES payments(id)
         )`);
 
         db.run(`CREATE INDEX IF NOT EXISTS idx_device_reg_imei ON device_registrations(imei_confirmed)`);
@@ -134,7 +173,11 @@ function initDb() {
             { table: 'device_registrations', column: 'certificate_path', type: 'TEXT' },
             { table: 'device_registrations', column: 'imei_1', type: 'TEXT' },
             { table: 'users', column: 'reset_password_token', type: 'TEXT' },
-            { table: 'users', column: 'reset_password_expires', type: 'DATETIME' }
+            { table: 'users', column: 'reset_password_expires', type: 'DATETIME' },
+            { table: 'device_registrations', column: 'payment_status', type: 'TEXT DEFAULT "pending"' },
+            { table: 'device_registrations', column: 'payment_id', type: 'INTEGER' },
+            { table: 'reports', column: 'payment_status', type: 'TEXT DEFAULT "pending"' },
+            { table: 'reports', column: 'payment_id', type: 'INTEGER' }
         ];
 
         migrations.forEach(m => {

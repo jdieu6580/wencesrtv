@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import reportService from '../services/reportService';
+import PaymentModal from '../components/PaymentModal';
 
 export default function Report() {
     const navigate = useNavigate();
@@ -20,6 +21,8 @@ export default function Report() {
         address: '',
         image: null
     });
+    const [showPaymentModal, setShowPaymentModal] = useState(false);
+    const [paymentData, setPaymentData] = useState(null);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -48,9 +51,15 @@ export default function Report() {
                 data.append('image', formData.image);
             }
 
-            await reportService.createReport(data);
-            toast.success("Signalement enregistré avec succès !");
-            navigate('/');
+            const response = await reportService.createReport(data);
+
+            if (response.paymentRequired) {
+                setPaymentData(response.data);
+                setShowPaymentModal(true);
+            } else {
+                toast.success("Signalement enregistré avec succès !");
+                navigate('/');
+            }
         } catch (error) {
             toast.error(error.message || "Erreur lors de la création du signalement.");
         } finally {
@@ -58,10 +67,16 @@ export default function Report() {
         }
     };
 
+    const handlePaymentSuccess = (data) => {
+        setShowPaymentModal(false);
+        toast.success("Signalement confirmé et activé !");
+        navigate('/');
+    };
+
     return (
         <div className="section gray">
             <div className="container" style={{ maxWidth: '800px' }}>
-                <h2 style={{ marginBottom: '30px', textAlign: 'center' }}>Déclarer un vol d'appareil</h2>
+                <h2 style={{ marginBottom: '30px', textAlign: 'center' }}>Signaler un appareil</h2>
                 <form onSubmit={handleSubmit} className="card">
                     <h4 style={{ marginBottom: '20px' }}>Informations de l'appareil</h4>
 
@@ -163,6 +178,14 @@ export default function Report() {
                     </button>
                 </form>
             </div>
+            {showPaymentModal && (
+                <PaymentModal
+                    isOpen={showPaymentModal}
+                    onClose={() => setShowPaymentModal(false)}
+                    checkData={paymentData}
+                    onPaymentSuccess={handlePaymentSuccess}
+                />
+            )}
         </div>
     );
 }

@@ -1,5 +1,6 @@
 const db = require('../database');
 const { validationResult } = require('express-validator');
+const { isPaymentEnabled } = require('../utils/paymentUtils');
 const fs = require('fs');
 const path = require('path');
 
@@ -9,9 +10,12 @@ const logAction = (adminId, action, details) => {
 };
 
 // 🔹 1. Create Report (Public or Tech)
-exports.createReport = (req, res) => {
+exports.createReport = async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+    // Pre-fetch payment status to avoid async issues in callbacks
+    const paymentActive = await isPaymentEnabled();
 
     const { imei_confirmed, imei_2, model, event_date, location, description, full_name, email, phone, address, type } = req.body;
     const image_path = req.file ? `/uploads/${req.file.filename}` : null;
@@ -31,12 +35,42 @@ exports.createReport = (req, res) => {
             if (err) return res.status(500).json({ message: 'Error creating report', error: err.message });
             const reportId = this.lastID;
 
+            // 🔹 MODIFIED FOR PAYMENT: Defer blacklist addition until payment.
+            // If type is stolen, we require payment.
+
             if (!type || type === 'stolen') {
-                const imeiSql = `INSERT INTO imei (imei_confirmed, imei_2, status) VALUES (?, ?, 'stolen') ON CONFLICT(imei_confirmed) DO UPDATE SET status='stolen', imei_2=excluded.imei_2`;
-                db.run(imeiSql, [imei_confirmed, imei_2 || null], () => {
-                    res.status(201).json({ message: 'Report submitted and processed', id: reportId });
+                if (!paymentActive) {
+                    // Free Mode: Immediate Blacklist
+                    const imeiSql = `INSERT INTO imei (imei_confirmed, imei_2, status) 
+                                      VALUES (?, ?, 'stolen') 
+                                      ON CONFLICT(imei_confirmed) DO UPDATE SET status='stolen', imei_2=excluded.imei_2`;
+                    db.run(imeiSql, [imei_confirmed, imei_2 || null]);
+
+                    return res.status(201).json({
+                        message: 'Signalement enregistré avec succès (Mode Gratuit).',
+                        paymentRequired: false,
+                        id: reportId
+                    });
+                }
+
+                db.get("SELECT value FROM system_settings WHERE key = 'price_report'", (err, row) => {
+                    const amount = row ? parseInt(row.value) : 100;
+                    res.status(201).json({
+                        message: 'Signalement initié. Veuillez procéder au paiement.',
+                        paymentRequired: true,
+                        data: {
+                            reportId,
+                            serviceType: 'report',
+                            amount: amount
+                        }
+                    });
                 });
             } else {
+                // Found/Other might be free? For now let's assume they are free or handled differently.
+                // If "found", maybe we don't blacklist?
+                // Original logic: "if (!type || type === 'stolen')" was the only condition to blacklist.
+                // So "found" report just stays in reports table.
+
                 res.status(201).json({ message: 'Report submitted successfully', id: reportId });
             }
         });

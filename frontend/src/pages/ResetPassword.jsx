@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { FaLock, FaCheckCircle } from 'react-icons/fa';
+import { FaLock } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import authService from '../services/authService';
 
